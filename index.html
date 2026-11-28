@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de Hidrodinâmica</title>
+<style>
+:root{
+  --bg:#eaf3f4; --surface:#ffffff; --ink:#0e2d38; --muted:#52707b; --line:#c5d8dd;
+  --accent:#00798c; --accent-ink:#ffffff; --soft:#dff0f2; --box:#fff0e8; --boxline:#e4572e; --err:#b3261e;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a1a21; --surface:#112630; --ink:#e4f1f4; --muted:#92afb8; --line:#27424d;
+    --accent:#4fc8dc; --accent-ink:#062129; --soft:#163743; --box:#33201a; --boxline:#ff8a5c; --err:#ff8a80;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a1a21; --surface:#112630; --ink:#e4f1f4; --muted:#92afb8; --line:#27424d;
+  --accent:#4fc8dc; --accent-ink:#062129; --soft:#163743; --box:#33201a; --boxline:#ff8a5c; --err:#ff8a80;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math,serif}
+.wrap{max-width:780px;margin:0 auto;padding:20px 16px 40px}
+h1{font:700 clamp(1.6rem,5vw,2.2rem)/1.15 Georgia,"Iowan Old Style",serif;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tabs button{font:inherit;font-weight:600;padding:9px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font:700 1.3rem/1.2 Georgia,"Iowan Old Style",serif;margin:0 0 6px}
+.eq{margin:10px 0;padding:10px 14px;background:var(--soft);border-radius:10px}
+.eq math{font-size:1.45em}
+.ml{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.info{color:var(--muted);margin:0 0 14px}
+.ex{margin:14px 0;padding:12px 14px;border:1.5px dashed var(--line);border-radius:10px}
+.ex p{margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 4px}
+label.t{display:block;font-weight:600;margin-bottom:6px}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}
+.fld{display:block}
+.fld>span:first-child{display:block;margin-bottom:4px;font-size:.95rem}
+.inp{display:flex;align-items:center;gap:8px}
+.inp i{font-style:normal;color:var(--muted);min-width:44px;font-size:.95rem}
+.fld.unk input{border-style:dashed;border-color:var(--accent);background:var(--soft)}
+.btn{font:inherit;font-weight:700;padding:11px 22px;border-radius:10px;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.alt{background:transparent;color:var(--accent)}
+#out{margin-top:20px}
+#out h3{font:700 1.15rem Georgia,serif;margin:0 0 4px}
+.steps{padding-left:22px;margin:8px 0 16px}
+.steps li{margin:14px 0}
+.math{background:var(--soft);padding:4px 12px;border-radius:8px;margin-top:4px}
+.math math{font-size:1.25em}
+.box{border:3px solid var(--boxline);background:var(--box);border-radius:12px;padding:12px 18px}
+.box math{font-size:1.6em}
+.box small{display:block;color:var(--muted);margin-top:4px;font-size:1rem}
+.box small math{font-size:1.1em}
+.err{color:var(--err);font-weight:600;margin:0}
+.note{color:var(--muted);font-size:.9rem;margin-top:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Calculadora de Hidrodinâmica</h1>
+  <p class="sub">Física II, AV3: escolha a equação, informe os dados e veja a resolução passo a passo.</p>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="Equações"></div>
+
+  <section class="card">
+    <h2 id="title"></h2>
+    <div class="eq" id="eq"></div>
+    <p class="info" id="info"></p>
+
+    <div class="ex"><p id="exText"></p><button class="btn alt" id="ex" type="button">Carregar este exemplo</button></div>
+
+    <label class="t" for="target">O que você quer calcular?</label>
+    <select id="target"></select>
+
+    <div class="grid" id="fields"></div>
+
+    <div class="row">
+      <button class="btn" id="calc" type="button">Calcular</button>
+      <button class="btn alt" id="clr" type="button">Limpar dados</button>
+    </div>
+    <div id="out" aria-live="polite"></div>
+  </section>
+
+  <p class="note">Hipóteses do modelo: fluido ideal (incompressível e sem viscosidade), escoamento estacionário e Bernoulli aplicado ao longo de uma mesma linha de corrente. Use ponto ou vírgula como separador decimal.</p>
+</div>
+
+<script>
+const PI = Math.PI;
+
+/* Pequeno construtor de MathML: frações, raízes, índices e expoentes de verdade */
+const mi = s => '<mi>' + s + '</mi>', mn = s => '<mn>' + s + '</mn>', mo = s => '<mo>' + s + '</mo>', mt = s => '<mtext>' + s + '</mtext>';
+const R = (...a) => '<mrow>' + a.join('') + '</mrow>';
+const SB = (a, b) => '<msub>' + a + '<mrow>' + b + '</mrow></msub>';
+const SP = (a, b) => '<msup>' + a + '<mrow>' + b + '</mrow></msup>';
+const FR = (a, b) => '<mfrac><mrow>' + a + '</mrow><mrow>' + b + '</mrow></mfrac>';
+const SQ = (...a) => '<msqrt>' + a.join('') + '</msqrt>';
+const IM = a => '<math><mstyle displaystyle="true">' + a + '</mstyle></math>';
+const MATH = a => '<div class="ml">' + IM(a) + '</div>';
+const idx = i => /^\d+$/.test(i) ? mn(i) : mt(i);
+const L = (s, i) => i === undefined ? mi(s) : SB(mi(s), idx(String(i)));
+const LI = id => { const m = /^([A-Za-z]+)(\d)$/.exec(id); return m ? L(m[1], m[2]) : L(id); };
+const EQ = mo('='), DOT = mo('⋅'), PLUS = mo('+'), MIN = mo('−'), IMPL = mo('⇒');
+const PAR = (...a) => R(mo('('), ...a, mo(')'));
+const U = u => '<mspace width="0.3em"/>' + mt(u);
+const W = s => '<mspace width="1em"/>' + mt(s) + '<mspace width="1em"/>';
+const RHO = mi('ρ'), HALF = FR(mn('1'), mn('2')), S2 = x => SP(x, mn('2'));
+
+function N(x){
+  const a = Math.abs(x), neg = x < 0;
+  let node;
+  if (a !== 0 && (a >= 1e7 || a < 1e-3)) {
+    const p = a.toExponential(3).split('e');
+    node = R(mn(p[0].replace('.', ',')), mo('×'), SP(mn('10'), mn(String(parseInt(p[1], 10)))));
+  } else {
+    node = mn(a.toLocaleString('pt-BR', {maximumSignificantDigits: 5}));
+  }
+  return neg ? R(MIN, node) : node;
+}
+const NP = x => x < 0 ? PAR(N(x)) : N(x);
+
+const mods = {
+  vazao: {
+    tab: 'Vazão', title: 'Vazão volumétrica',
+    eq: R(L('Q'), EQ, L('A'), DOT, L('v')),
+    info: 'Volume de fluido que atravessa uma seção do tubo por unidade de tempo. Usada para dimensionar tubulações e bombas, com a área da seção circular dada em função do diâmetro.',
+    fields: [
+      {id:'Q', sy:'Q', name:'Vazão', unit:'m³/s', min:'pos'},
+      {id:'d', sy:'d', name:'Diâmetro do tubo', unit:'m', min:'pos'},
+      {id:'v', sy:'v', name:'Velocidade do fluido', unit:'m/s', min:'pos'}],
+    ex: {u:'Q', vals:{d:0.05, v:2}, text:'Tubulação de 50 mm com água a 2 m/s. Qual é a vazão?'},
+    solve(x, u){
+      const s = [['Equações', [R(L('Q'), EQ, L('A'), DOT, L('v')), R(L('A'), EQ, FR(R(mi('π'), DOT, S2(L('d'))), mn('4')))]]];
+      const areaLine = A => R(L('A'), EQ, FR(R(mi('π'), DOT, S2(PAR(N(x.d)))), mn('4')), EQ, N(A), U('m²'));
+      let val, unit, extra = '';
+      if (u === 'Q') {
+        const A = PI*x.d**2/4; val = A*x.v; unit = 'm³/s'; extra = R(N(val*1000), U('L/s'));
+        s.push(['Área da seção do tubo', [areaLine(A)]]);
+        s.push(['Substituir em Q = A·v', [R(L('Q'), EQ, L('A'), DOT, L('v'), EQ, N(A), DOT, N(x.v), EQ, N(val), U(unit))]]);
+      } else if (u === 'v') {
+        const A = PI*x.d**2/4; val = x.Q/A; unit = 'm/s';
+        s.push(['Área da seção do tubo', [areaLine(A)]]);
+        s.push(['Isolar v', [R(L('v'), EQ, FR(L('Q'), L('A')))]]);
+        s.push(['Substituir', [R(L('v'), EQ, FR(N(x.Q), N(A)), EQ, N(val), U(unit))]]);
+      } else {
+        const A = x.Q/x.v; val = Math.sqrt(4*A/PI); unit = 'm'; extra = R(N(val*1000), U('mm'));
+        s.push(['Isolar a área em Q = A·v', [R(L('A'), EQ, FR(L('Q'), L('v')), EQ, FR(N(x.Q), N(x.v)), EQ, N(A), U('m²'))]]);
+        s.push(['Isolar d em A = π·d²/4', [R(L('d'), EQ, SQ(FR(R(mn('4'), DOT, L('A')), mi('π'))))]]);
+        s.push(['Substituir', [R(L('d'), EQ, SQ(FR(R(mn('4'), DOT, N(A)), mi('π'))), EQ, N(val), U(unit))]]);
+      }
+      return {label: LI(u), value: val, unit, extra, steps: s};
+    }
+  },
+  cont: {
+    tab: 'Continuidade', title: 'Equação da continuidade',
+    eq: R(L('A', 1), DOT, L('v', 1), EQ, L('A', 2), DOT, L('v', 2)),
+    info: 'A vazão se conserva quando o tubo muda de seção: onde o tubo estreita, o fluido acelera. Aplicação: bocais, mangueiras e reduções de tubulação.',
+    fields: [
+      {id:'d1', sy:'d₁', name:'Diâmetro na seção 1', unit:'m', min:'pos'},
+      {id:'v1', sy:'v₁', name:'Velocidade na seção 1', unit:'m/s', min:'pos'},
+      {id:'d2', sy:'d₂', name:'Diâmetro na seção 2', unit:'m', min:'pos'},
+      {id:'v2', sy:'v₂', name:'Velocidade na seção 2', unit:'m/s', min:'pos'}],
+    ex: {u:'v2', vals:{d1:0.1, v1:1.5, d2:0.05}, text:'Um tubo de 100 mm, com água a 1,5 m/s, é reduzido para 50 mm. Qual é a velocidade na parte estreita?'},
+    solve(x, u){
+      const A = k => FR(R(mi('π'), DOT, S2(L('d', k))), mn('4'));
+      const s = [
+        ['Equação, com a área da seção circular', [R(L('A', 1), DOT, L('v', 1), EQ, L('A', 2), DOT, L('v', 2)), R(L('A'), EQ, FR(R(mi('π'), DOT, S2(L('d'))), mn('4')))]],
+        ['Simplificar: o fator π/4 aparece nos dois lados e se cancela',
+          [R(A(1), DOT, L('v', 1), EQ, A(2), DOT, L('v', 2)), R(L('v', 1), DOT, S2(L('d', 1)), EQ, L('v', 2), DOT, S2(L('d', 2)))]]];
+      const v = k => L('v', k), d = k => L('d', k);
+      const C = {
+        v2: {iso: () => R(v(2), EQ, FR(R(v(1), DOT, S2(d(1))), S2(d(2)))), val: () => x.v1*x.d1**2/x.d2**2, unit: 'm/s',
+             sub: () => FR(R(N(x.v1), DOT, S2(PAR(N(x.d1)))), S2(PAR(N(x.d2))))},
+        v1: {iso: () => R(v(1), EQ, FR(R(v(2), DOT, S2(d(2))), S2(d(1)))), val: () => x.v2*x.d2**2/x.d1**2, unit: 'm/s',
+             sub: () => FR(R(N(x.v2), DOT, S2(PAR(N(x.d2)))), S2(PAR(N(x.d1))))},
+        d2: {iso: () => R(d(2), EQ, d(1), DOT, SQ(FR(v(1), v(2)))), val: () => x.d1*Math.sqrt(x.v1/x.v2), unit: 'm',
+             sub: () => R(N(x.d1), DOT, SQ(FR(N(x.v1), N(x.v2))))},
+        d1: {iso: () => R(d(1), EQ, d(2), DOT, SQ(FR(v(2), v(1)))), val: () => x.d2*Math.sqrt(x.v2/x.v1), unit: 'm',
+             sub: () => R(N(x.d2), DOT, SQ(FR(N(x.v2), N(x.v1))))}};
+      const c = C[u], val = c.val(), sy = mods.cont.fields.find(q => q.id === u).sy;
+      s.push(['Isolar ' + sy, [c.iso()]]);
+      s.push(['Substituir', [R(LI(u), EQ, c.sub()), R(LI(u), EQ, N(val), U(c.unit))]]);
+      return {label: LI(u), value: val, unit: c.unit, extra: '', steps: s};
+    }
+  },
+  bern: {
+    tab: 'Bernoulli', title: 'Equação de Bernoulli',
+    eq: R(L('P', 1), PLUS, HALF, RHO, S2(L('v', 1)), PLUS, RHO, L('g'), L('h', 1), EQ, L('P', 2), PLUS, HALF, RHO, S2(L('v', 2)), PLUS, RHO, L('g'), L('h', 2)),
+    info: 'Conservação de energia por unidade de volume ao longo de uma linha de corrente. Aplicação: pressão em redes de água, tubo de Venturi e medidores de vazão.',
+    fields: [
+      {id:'P1', sy:'P₁', name:'Pressão no ponto 1', unit:'Pa'},
+      {id:'v1', sy:'v₁', name:'Velocidade no ponto 1', unit:'m/s', min:'nn'},
+      {id:'h1', sy:'h₁', name:'Altura do ponto 1', unit:'m'},
+      {id:'P2', sy:'P₂', name:'Pressão no ponto 2', unit:'Pa'},
+      {id:'v2', sy:'v₂', name:'Velocidade no ponto 2', unit:'m/s', min:'nn'},
+      {id:'h2', sy:'h₂', name:'Altura do ponto 2', unit:'m'},
+      {id:'rho', sy:'ρ', name:'Densidade do fluido', unit:'kg/m³', min:'pos', fixed:true, def:'1000'},
+      {id:'g', sy:'g', name:'Gravidade', unit:'m/s²', min:'pos', fixed:true, def:'9,81'}],
+    ex: {u:'P2', vals:{P1:300000, v1:2, h1:0, v2:6, h2:10}, text:'Água entra a 300 kPa e 2 m/s, sobe 10 m e passa por um trecho mais estreito onde corre a 6 m/s. Qual é a pressão no ponto 2?'},
+    solve(x, u){
+      const q = u[0], k = u[1], o = k === '1' ? '2' : '1', rho = x.rho, g = x.g;
+      const Po = x['P'+o], vo = x['v'+o], ho = x['h'+o];
+      const a = 0.5*rho*vo*vo, b = rho*g*ho, T = Po + a + b;
+      const Pk = x['P'+k], vk = x['v'+k], hk = x['h'+k];
+      const B = n => R(L('P', n), PLUS, HALF, RHO, S2(L('v', n)), PLUS, RHO, L('g'), L('h', n));
+      const s = [
+        ['Equação de Bernoulli', [R(B('1'), EQ, B('2'))]],
+        ['Lado conhecido (ponto ' + o + '), que chamaremos de T', [
+          R(L('T'), EQ, B(o)),
+          R(L('T'), EQ, N(Po), PLUS, HALF, DOT, N(rho), DOT, S2(PAR(N(vo))), PLUS, N(rho), DOT, N(g), DOT, NP(ho)),
+          R(L('T'), EQ, N(Po), PLUS, N(a), PLUS, NP(b), EQ, N(T), U('Pa'))]]];
+      let val, unit, extra = '', iso, sub;
+      if (q === 'P') {
+        val = T - 0.5*rho*vk*vk - rho*g*hk; unit = 'Pa'; extra = R(N(val/1000), U('kPa'));
+        iso = R(L('P', k), EQ, L('T'), MIN, HALF, RHO, S2(L('v', k)), MIN, RHO, L('g'), L('h', k));
+        sub = R(N(T), MIN, HALF, DOT, N(rho), DOT, S2(PAR(N(vk))), MIN, N(rho), DOT, N(g), DOT, NP(hk));
+      } else if (q === 'v') {
+        const w = 2*(T - Pk - rho*g*hk)/rho;
+        if (w < 0) throw Error('Com esses dados a velocidade ficaria imaginária (valor negativo dentro da raiz). Confira pressões e alturas.');
+        val = Math.sqrt(w); unit = 'm/s';
+        iso = R(L('v', k), EQ, SQ(FR(R(mn('2'), DOT, PAR(L('T'), MIN, L('P', k), MIN, RHO, L('g'), L('h', k))), RHO)));
+        sub = SQ(FR(R(mn('2'), DOT, PAR(N(T), MIN, NP(Pk), MIN, N(rho), DOT, N(g), DOT, NP(hk))), N(rho)));
+      } else {
+        val = (T - Pk - 0.5*rho*vk*vk)/(rho*g); unit = 'm';
+        iso = R(L('h', k), EQ, FR(R(L('T'), MIN, L('P', k), MIN, HALF, RHO, S2(L('v', k))), R(RHO, L('g'))));
+        sub = FR(R(N(T), MIN, NP(Pk), MIN, HALF, DOT, N(rho), DOT, S2(PAR(N(vk)))), R(N(rho), DOT, N(g)));
+      }
+      const sy = L(q, k);
+      s.push(['Isolar ' + q + (k === '1' ? '₁' : '₂') + ' na equação (o outro lado vale T)', [iso]]);
+      s.push(['Substituir', [R(sy, EQ, sub), R(sy, EQ, N(val), U(unit))]]);
+      return {label: sy, value: val, unit, extra, steps: s};
+    }
+  },
+  torr: {
+    tab: 'Torricelli', title: 'Teorema de Torricelli',
+    eq: R(L('v'), EQ, SQ(R(mn('2'), L('g'), L('h')))),
+    info: 'Velocidade de saída de um líquido por um orifício a uma profundidade h abaixo da superfície livre. Aplicação: esvaziamento de tanques e caixas d’água.',
+    fields: [
+      {id:'h', sy:'h', name:'Altura da coluna de líquido acima do furo', unit:'m', min:'pos'},
+      {id:'v', sy:'v', name:'Velocidade de saída', unit:'m/s', min:'pos'},
+      {id:'g', sy:'g', name:'Gravidade', unit:'m/s²', min:'pos', fixed:true, def:'9,81'}],
+    ex: {u:'v', vals:{h:5}, text:'Um furo na lateral de um reservatório aberto, 5 m abaixo da superfície da água. Com que velocidade a água sai?'},
+    solve(x, u){
+      const g = x.g, P = L('P', 'atm');
+      const s = [
+        ['Origem: Bernoulli entre a superfície (v ≈ 0) e o furo (altura zero), ambos à pressão atmosférica', [
+          R(P, PLUS, mn('0'), PLUS, RHO, L('g'), L('h'), EQ, P, PLUS, HALF, RHO, S2(L('v')), PLUS, mn('0')),
+          R(RHO, L('g'), L('h'), EQ, HALF, RHO, S2(L('v')), IMPL, L('g'), L('h'), EQ, HALF, S2(L('v')))]],
+        ['Isolar v', [R(L('v'), EQ, SQ(R(mn('2'), DOT, L('g'), DOT, L('h'))))]]];
+      let val, unit, extra = '';
+      if (u === 'v') {
+        val = Math.sqrt(2*g*x.h); unit = 'm/s'; extra = R(N(val*3.6), U('km/h'));
+        s.push(['Substituir', [R(L('v'), EQ, SQ(R(mn('2'), DOT, N(g), DOT, N(x.h))), EQ, N(val), U(unit))]]);
+      } else {
+        val = x.v**2/(2*g); unit = 'm';
+        s.push(['Isolar h', [R(L('h'), EQ, FR(S2(L('v')), R(mn('2'), DOT, L('g'))))]]);
+        s.push(['Substituir', [R(L('h'), EQ, FR(S2(PAR(N(x.v))), R(mn('2'), DOT, N(g))), EQ, N(val), U(unit))]]);
+      }
+      return {label: LI(u), value: val, unit, extra, steps: s};
+    }
+  }
+};
+
+const st = {cur:'vazao', u:{vazao:'Q', cont:'v2', bern:'P2', torr:'v'}, v:{vazao:{}, cont:{}, bern:{}, torr:{}}};
+const $ = s => document.querySelector(s);
+
+function build(){
+  const m = mods[st.cur], u = st.u[st.cur];
+  $('#tabs').innerHTML = Object.keys(mods).map(k =>
+    '<button role="tab" type="button" aria-selected="' + (k === st.cur) + '" data-k="' + k + '">' + mods[k].tab + '</button>').join('');
+  $('#title').textContent = m.title;
+  $('#eq').innerHTML = MATH(m.eq);
+  $('#info').textContent = m.info;
+  $('#exText').innerHTML = '<b>Exemplo:</b> ' + m.ex.text;
+  $('#target').innerHTML = m.fields.filter(q => !q.fixed).map(q =>
+    '<option value="' + q.id + '"' + (q.id === u ? ' selected' : '') + '>' + q.sy + ': ' + q.name + '</option>').join('');
+  $('#fields').innerHTML = m.fields.map(q => {
+    const isU = q.id === u;
+    const val = st.v[st.cur][q.id] !== undefined ? st.v[st.cur][q.id] : (q.def || '');
+    return '<label class="fld' + (isU ? ' unk' : '') + '"><span><b>' + q.sy + '</b> ' + q.name + '</span>' +
+      '<span class="inp"><input data-id="' + q.id + '" inputmode="decimal" autocomplete="off" value="' + (isU ? '' : val) +
+      '" placeholder="' + (isU ? 'a calcular' : '') + '"' + (isU ? ' disabled' : '') + '><i>' + q.unit + '</i></span></label>';
+  }).join('');
+  $('#out').innerHTML = '';
+}
+
+function calc(){
+  const m = mods[st.cur], u = st.u[st.cur], x = {};
+  try {
+    for (const q of m.fields) {
+      if (q.id === u) continue;
+      const raw = document.querySelector('[data-id="' + q.id + '"]').value.trim();
+      if (raw === '') throw Error('Preencha o campo “' + q.name + '” (' + q.sy + ').');
+      const n = Number(raw.replace(',', '.'));
+      if (!isFinite(n)) throw Error('O valor de “' + q.name + '” (' + q.sy + ') não é um número válido.');
+      if (q.min === 'pos' && n <= 0) throw Error('“' + q.name + '” (' + q.sy + ') precisa ser maior que zero.');
+      if (q.min === 'nn' && n < 0) throw Error('“' + q.name + '” (' + q.sy + ') não pode ser negativa.');
+      x[q.id] = n;
+    }
+    const r = m.solve(x, u);
+    $('#out').innerHTML = '<h3>Resolução passo a passo</h3><ol class="steps">' +
+      r.steps.map(p => '<li><b>' + p[0] + '</b><div class="math">' + p[1].map(MATH).join('') + '</div></li>').join('') +
+      '</ol><div class="box">' + IM(R(r.label, EQ, N(r.value), U(r.unit))) +
+      (r.extra ? '<small>equivale a ' + IM(r.extra) + '</small>' : '') + '</div>';
+  } catch (e) {
+    $('#out').innerHTML = '<p class="err" role="alert">' + e.message + '</p>';
+  }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-k]');
+  if (t) { st.cur = t.dataset.k; build(); return; }
+  if (e.target.id === 'calc') calc();
+  if (e.target.id === 'clr') { st.v[st.cur] = {}; build(); }
+  if (e.target.id === 'ex') {
+    const ex = mods[st.cur].ex;
+    st.u[st.cur] = ex.u;
+    st.v[st.cur] = {};
+    Object.keys(ex.vals).forEach(k => st.v[st.cur][k] = String(ex.vals[k]).replace('.', ','));
+    build(); calc();
+  }
+});
+$('#target').addEventListener('change', e => { st.u[st.cur] = e.target.value; build(); });
+$('#fields').addEventListener('input', e => { if (e.target.dataset.id) st.v[st.cur][e.target.dataset.id] = e.target.value; });
+$('#fields').addEventListener('keydown', e => { if (e.key === 'Enter') calc(); });
+build();
+</script>
+</body>
+</html>
